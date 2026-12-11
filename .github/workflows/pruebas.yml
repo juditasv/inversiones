@@ -1,0 +1,30 @@
+name: Pruebas
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install -r requirements.txt
+      - name: Pruebas del procesamiento (Python)
+        run: python -m unittest discover -s tests -t . -v
+      - name: Pruebas de la web (JavaScript)
+        run: node --test web/lib.test.mjs
+      - name: Sintaxis de la web
+        run: node --check web/app.js && node --check web/lib.js

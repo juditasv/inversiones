@@ -1,0 +1,6 @@
+datos/
+salida/
+sitio/
+.venv/
+__pycache__/
+*.parcial

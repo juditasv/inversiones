@@ -1,0 +1,108 @@
+name: Actualizar datos y publicar
+
+on:
+  schedule:
+    # 22:00 UTC = 17:00 en Lima, después de las publicaciones diarias del MEF y la Contraloría
+    - cron: "0 22 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["web/**", "etl/**", "requirements.txt", ".github/workflows/actualizar.yml"]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  construir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Pruebas
+        run: |
+          python -m unittest discover -s tests -t . -v
+          node --test web/lib.test.mjs
+
+      # Conserva entre ejecuciones el resumen del presupuesto e INFOBRAS:
+      # si la fuente no cambió no se reprocesa, y si una fuente está caída se usa la última versión válida
+      # (la web muestra la fecha de corte real de cada fuente).
+      - name: Restaurar datos de la ejecución anterior
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            datos/intermedio
+            datos/crudo/manifiesto.json
+          key: datos-${{ github.run_id }}
+          restore-keys: datos-
+
+      - name: Descargar inversiones (MEF)
+        run: python -m etl.descargar
+
+      - name: Procesar presupuesto del año (MEF, ~10 GB en streaming)
+        run: python -m etl.presupuesto
+
+      - name: Descargar obras (INFOBRAS - Contraloría)
+        id: infobras
+        continue-on-error: true
+        run: python -m etl.infobras
+
+      - name: Avisar si INFOBRAS no estuvo disponible
+        if: steps.infobras.outcome == 'failure'
+        run: echo "::warning::INFOBRAS no respondió; se publican sus últimos datos válidos con su fecha de corte."
+
+      - name: Construir archivos por distrito
+        run: python -m etl.construir
+
+      - name: Comparar una muestra con las fichas oficiales del MEF
+        id: validar
+        continue-on-error: true
+        run: python -m etl.validar 081302 6
+
+      - name: Avisar diferencias con las fichas oficiales
+        if: steps.validar.outcome == 'failure'
+        run: echo "::warning::Hay diferencias entre los datos y las fichas oficiales del MEF. Revisar el registro del paso 'Comparar'."
+
+      - name: Guardar datos para la próxima ejecución
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            datos/intermedio
+            datos/crudo/manifiesto.json
+          key: datos-${{ github.run_id }}
+
+      - name: Armar sitio
+        run: python -m etl.sitio
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: sitio
+
+  publicar:
+    needs: construir
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - id: despliegue
+        uses: actions/deploy-pages@v4

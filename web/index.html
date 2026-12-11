@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Visor ciudadano de inversiones públicas</title>
+  <meta name="description" content="Presupuesto municipal y obras públicas de tu distrito, con datos oficiales del MEF y la Contraloría actualizados a diario.">
+  <meta property="og:title" content="Visor ciudadano de inversiones públicas">
+  <meta property="og:description" content="¿En qué se gasta el dinero público de tu distrito? Datos oficiales del MEF y la Contraloría.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#0f3d5e">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230f3d5e'/%3E%3Cpath d='M3 12h10M4 12V7m4 5V4m4 8V9' stroke='white' stroke-width='1.6'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="estilos.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="saltar" href="#app">Saltar al contenido</a>
+  <header class="barra-superior">
+    <a href="#/" class="marca">Visor ciudadano de inversiones</a>
+    <a href="#/fuentes">Fuentes</a>
+  </header>
+  <main id="app" tabindex="-1" aria-live="polite">
+    <p class="cargando">Cargando datos oficiales…</p>
+  </main>
+  <noscript><p class="error">Esta página necesita JavaScript para mostrar los datos.</p></noscript>
+  <footer class="pie">
+    <p>Datos abiertos del Ministerio de Economía y Finanzas y de la Contraloría General de la República.
+       Este sitio no es una página oficial del Estado: reúne y muestra sus datos públicos sin modificarlos.
+       <a href="#/fuentes">Fuentes y metodología</a>.</p>
+  </footer>
+</body>
+</html>
